@@ -1,154 +1,164 @@
-# 智能复习排期（spaced-repetition-scheduler）
+# Smart Review Scheduler (spaced-repetition-scheduler)
 
-刷过的题会忘。今天只有 45 分钟，先复习哪几道？
+English | [中文](README.zh-CN.md)
 
-这个工具给每道题估计“现在还记得的可能性”，再在你有的时间里，选出最值得复习的几道。用得越久，它越了解你自己忘得多快。
+You forget problems you have already solved. With only 45 minutes today, which ones should you review first?
 
-- 保证不超时：每道题要几分钟都算进去，不是“每天 10 道”。
-- 可以填面试日期，越接近那天，越照顾那天能不能想起来。
-- 数据都在自己电脑的一个文件里。
+This tool estimates, for each problem, how likely you are to still remember it, then picks the ones most worth reviewing within the time you have. The longer you use it, the better it knows how fast you forget.
 
-![今天复习什么：左边是选出来的题，右边是遗忘曲线](docs/images/today.png)
+- It never runs over time: it counts the minutes each problem takes, instead of "10 problems a day".
+- You can set an interview date. The closer it gets, the more the plan favours what you will remember on that day.
+- All data stays in one file on your own computer.
 
-## 结果
+![What to review today](docs/images/today.png)
 
-**同样的复习时间，180 天以后平均记得 81.2% 的题；写死的间隔（第 3、7、16、35、90 天）是 78.3%。** 多 2.9 个百分点（95% 范围 2.6 到 3.3），300 个学生里 86% 的人更好。
+*Today's plan: the chosen problems on the left and the forgetting curve on the right. The interface is in Chinese.*
 
-换一个说法：写死的间隔要多花 18% 的时间，才能赶上我的方法（和没有个性化的 81.0% 比）。
+## Results
 
-![各种方法和写死的间隔比较](docs/images/methods.png)
+**With the same review time, after 180 days students remember 81.2% of problems on average. With fixed intervals (days 3, 7, 16, 35 and 90) it is 78.3%.** That is 2.9 percentage points more (95% range 2.6 to 3.3), and 86% of the 300 students did better.
 
-| 方法 | 第 180 天平均记得 | 比写死的间隔 |
+Put another way: fixed intervals need 18% more time to catch up with my method (compared with 81.0% without personalisation).
+
+![Each method compared with fixed intervals](docs/images/methods.png)
+
+*Percentage points remembered above fixed intervals on day 180, with 95% ranges. From the top: true parameters known (upper limit), my method with personalisation, my method, SM-2, "most nearly forgotten first", Leitner boxes. Chart labels are in Chinese.*
+
+| Method | Average remembered on day 180 | Compared with fixed intervals |
 |---|---|---|
-| 写死的间隔 | 78.3% | |
-| 莱特纳盒子（每次间隔翻倍） | 77.9% | −0.4 |
-| SM-2（以前的 Anki） | 78.4% | +0.1 |
-| 有记忆模型，但是“最快忘的先做” | 78.1% | −0.1 |
-| **我的方法：记忆模型 + 背包规划** | **81.0%** | **+2.7** |
-| **我的方法 + 个性化** | **81.2%** | **+2.9** |
-| 上限：直接告诉它学生的真实参数 | 81.9% | +3.6 |
+| Fixed intervals | 78.3% | |
+| Leitner boxes (the interval doubles each time) | 77.9% | −0.4 |
+| SM-2 (the older Anki) | 78.4% | +0.1 |
+| A memory model, but "most nearly forgotten first" | 78.1% | −0.1 |
+| **My method: memory model + knapsack planning** | **81.0%** | **+2.7** |
+| **My method + personalisation** | **81.2%** | **+2.9** |
+| Upper limit: told each student's true parameters | 81.9% | +3.6 |
 
-最重要的发现：**有了记忆模型，但是用“最快忘的先做”来排，一点也没有变好。** 要看的不是“快忘了没有”，而是“现在复习它，以后能多记得多少”。
+The most important finding: **having a memory model but scheduling "most nearly forgotten first" did not help at all.** The question is not "is it about to be forgotten?" but "how much more will I remember later if I review it now?".
 
-我的方法比“最快忘的先做”多了两件事：算收益，算时间。一次只留一件，看提高是从哪里来的（200 个模拟学生，和上面的不是同一批）：
+My method does two things that "most nearly forgotten first" does not: it counts the gain and it counts the time. Keeping only one at a time shows where the improvement comes from (200 simulated students, a different group from the one above):
 
-| | 比写死的间隔 | 95% 范围 |
+| | Compared with fixed intervals | 95% range |
 |---|---|---|
-| 最快忘的先做（两件都没有） | −0.3 | −1.0 到 +0.4 |
-| 只算时间 | +1.2 | +0.7 到 +1.8 |
-| 只算收益 | +2.1 | +1.8 到 +2.5 |
-| 两件都算，贪心：每分钟收益最大的先做 | +2.4 | +2.1 到 +2.8 |
-| 两件都算，背包（我的方法） | +2.7 | +2.3 到 +3.0 |
+| Most nearly forgotten first (neither) | −0.3 | −1.0 to +0.4 |
+| Time only | +1.2 | +0.7 to +1.8 |
+| Gain only | +2.1 | +1.8 to +2.5 |
+| Both, greedy: highest gain per minute first | +2.4 | +2.1 to +2.8 |
+| Both, knapsack (my method) | +2.7 | +2.3 to +3.0 |
 
-大部分的提高来自“算收益”。背包只比贪心好一点点，但是它保证是最优的，而且不慢（1,000 道题约 5 毫秒）。
+Most of the improvement comes from counting the gain. Knapsack is only slightly better than greedy, but it is guaranteed to be optimal and it is not slow (about 5 ms for 1,000 problems).
 
-### 学生是模拟的，这一点要说清楚
+### The students are simulated, and this matters
 
-没有公开的“刷题复习记录”，所以学生是模拟的：
+There is no public record of people reviewing coding problems, so the students are simulated:
 
-- 每个学生的 21 个记忆参数，来自一个真实的 Anki 用户，这些用户没有参加训练。
-- 每种方法面对同样的题、同样的时间、同样的运气，看不到真实参数。
-- 模拟里，真实的记忆也按同一个公式变化。真人不会这么听话，所以真实的提高会比 2.9 小。
+- Each student's 21 memory parameters come from a real Anki user. These users were not used in training.
+- Every method gets the same problems, the same time and the same luck, and cannot see the true parameters.
+- In the simulation, real memory follows the same formula. Real people are not this obedient, so the real improvement will be smaller than 2.9.
 
-另外用一位真实用户半年的 12,580 次复习检查过记忆模型（前 70% 训练，后 30% 考试，数字越低越准）：
+I also checked the memory model on 12,580 reviews made by one real user over half a year (first 70% for training, last 30% for testing; lower is better):
 
-| 用了几次复习 | 默认参数 | 只看自己的记录 | 自己的记录 + 先验 |
+| Reviews used | Default parameters | Own records only | Own records + prior |
 |---|---|---|---|
 | 100 | 0.428 | 0.506 | 0.427 |
 | 400 | 0.428 | 1.936 | 0.432 |
 | 8,806 | 0.428 | 0.425 | 0.426 |
 
-对这个人，默认参数已经很准，个性化只好了一点点。先验的作用是：记录少的时候，不会学出很离谱的参数。
+For this person the default parameters are already very accurate, and personalisation is only slightly better. What the prior does: when there are few records, it stops the model from learning absurd parameters.
 
-## 怎么用
+## How to use
 
-需要 Python 3.12 或 3.13。
+You need Python 3.12 or 3.13.
 
 ```bash
 python3.12 -m venv .venv
-source .venv/bin/activate              # Windows：.venv\Scripts\activate
+source .venv/bin/activate              # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-python -m srs demo                     # 建一个演示用的数据库
-python -m srs web                      # 打开 http://127.0.0.1:8001
+python -m srs demo                     # build a demo database
+python -m srs web                      # open http://127.0.0.1:8001
 ```
 
-用自己的题：
+The web page and command line messages are in Chinese.
+
+With your own problems:
 
 ```bash
-python -m srs --db my.db import 题单.csv           # 列名：题名、难度、分钟、类型、链接
-python -m srs --db my.db new                       # 还没做过的题
-python -m srs --db my.db done 1 3 --took 18        # 第 1 题，评分 3（会），用了 18 分钟
+python -m srs --db my.db import problems.csv       # columns: name, difficulty, minutes, topic, url
+python -m srs --db my.db new                       # problems you have not done yet
+python -m srs --db my.db done 1 3 --took 18        # problem 1, rating 3 (got it), took 18 minutes
 python -m srs --db my.db today --minutes 45 --exam 2027-03-01
-python -m srs --db my.db learn                     # 有 50 次记录以后，学出个人参数
+python -m srs --db my.db learn                     # learn your own parameters once you have 50 records
 ```
 
-评分：1 忘了，2 很吃力，3 会，4 很轻松。
+Ratings: 1 forgot, 2 hard, 3 got it, 4 easy. Chinese column names also work in the CSV.
 
-## 怎么做的
+## How it works
 
 ```mermaid
 flowchart LR
-  A[(复习记录<br>哪天、哪道题、几分)] --> B[记忆模型 FSRS-6<br>每道题的稳定度和难度]
-  P[8,000 个真实用户<br>参数的分布] --> C[个性化<br>先验 + 自己的记录]
+  A[(Review records<br>date, problem, rating)] --> B[Memory model FSRS-6<br>stability and difficulty of each problem]
+  P[8,000 real users<br>spread of parameters] --> C[Personalisation<br>prior + own records]
   A --> C --> B
-  B --> D[每道题的收益<br>复习后，15 天以后多记得多少]
-  T[今天有几分钟] --> E[背包算法]
-  D --> E --> F[今天的计划]
+  B --> D[Gain of each problem<br>how much more you remember 15 days after reviewing]
+  T[Minutes available today] --> E[Knapsack algorithm]
+  D --> E --> F[Today's plan]
   F --> A
 ```
 
-| 问题 | 做法 | 为什么 |
+| Problem | Approach | Why |
 |---|---|---|
-| 过了 t 天还记得吗 | FSRS-6 公式（Anki 现在用的），自己实现 | 开始忘得快，后来忘得慢，用幂函数比指数函数更像真人。和官方的包对照了 2,400 步，数字一样 |
-| 每个人忘得不一样快 | 经验贝叶斯：先看 8,000 个真实用户的参数怎么分布，再用自己的记录修正 | 参数有 21 个，刚开始只有几十次记录，直接训练会学到偶然的结果 |
-| 先复习哪一道 | 收益 = 复习以后记得的可能性 − 不复习记得的可能性，忘了和没忘两种情况按可能性平均 | 快忘的题不一定值得，要看花的时间换来多少 |
-| 怎么不超时 | 0/1 背包，动态规划 | 算出来的是真正的最优，不是“差不多”。和穷举对照了 300 次，都一样 |
-| 换了参数怎么办 | 只存复习记录，稳定度和难度每次重新算 | 不会新旧参数混在一起 |
+| Do you still remember it after t days? | The FSRS-6 formula (used by Anki now), implemented myself | Forgetting is fast at first and slower later, so a power function is closer to real people than an exponential. Compared with the official package over 2,400 steps: the numbers are the same |
+| Everyone forgets at a different speed | Empirical Bayes: first look at how parameters are spread across 8,000 real users, then adjust with your own records | There are 21 parameters and only a few dozen records at the start, so training directly would learn chance patterns |
+| Which one to review first | Gain = chance of remembering after a review − chance without it, averaging the "forgot" and "remembered" cases by their probability | A nearly forgotten problem is not always worth it; what counts is what the time buys |
+| How to stay within the time | 0/1 knapsack with dynamic programming | It gives the true optimum, not "close enough". Compared with brute force 300 times: always the same |
+| What if the parameters change? | Store only review records; recompute stability and difficulty each time | Old and new parameters are never mixed |
 
-![记录越多，估计得越准](docs/images/personal.png)
+![The more records, the better the estimate](docs/images/personal.png)
 
-## 不足
+*How far the estimated memory is from the true memory, in percentage points (lower is better). Orange: your own records only. Blue: your own records plus patterns from 8,000 real users. Dashed: default parameters for everyone.*
 
-- 上面说过的：学生是模拟的，真实的提高会小一些。
-- 参数来自背单词和卡片的人，不是刷编程题的人。刷题多的时候，自己的记录会慢慢修正它。
-- 每天只看今天，没有提前安排以后几天。知道明天没有时间，也不会今天多做。
-- 每道题单独算。实际上做了一道二分查找，别的二分查找也会记得更牢。
-- 本来想用多邻国的公开数据训练，后来没有用：那里隔 5 分钟以内答对 92.1%，隔 120 天以上还有 86.7%，差别太小，不像编程题。检查的代码是 `benchmarks/duolingo_check.py`。
+## Limitations
 
-## 自己跑一遍考试
+- As said above, the students are simulated, so the real improvement will be smaller.
+- The parameters come from people learning words and flashcards, not solving coding problems. With more practice, your own records slowly correct this.
+- It plans only today, not the next few days. If you know you will have no time tomorrow, it will not give you more today.
+- Each problem is treated on its own. In reality, solving one binary search problem also helps you remember the others.
+- I first meant to train on Duolingo's public data, then dropped it: there, 92.1% of answers within 5 minutes are correct and still 86.7% after 120 days or more. The difference is too small to resemble coding problems. The check is in `benchmarks/duolingo_check.py`.
+
+## Run the tests yourself
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                              # 44 个测试
-python scripts/get_data.py                    # 下载公开数据，约 24 MB
-python benchmarks/memory_benchmark.py         # 约 6 分钟，会重新生成 srs/prior.json
-python benchmarks/schedule_benchmark.py       # 约 14 分钟（2 个 CPU）
-python benchmarks/ablation.py                 # 约 1 分钟
+python -m pytest                              # 44 tests
+python scripts/get_data.py                    # download public data, about 24 MB
+python benchmarks/memory_benchmark.py         # about 6 minutes; rebuilds srs/prior.json
+python benchmarks/schedule_benchmark.py       # about 14 minutes (2 CPUs)
+python benchmarks/ablation.py                 # about 1 minute
 python benchmarks/duolingo_check.py
 python scripts/make_figures.py
 ```
 
-## 文件
+## Files
 
 ```
 srs/
-  memory.py         记忆模型：遗忘曲线，复习以后怎么变
-  personal.py       个性化：先验 + 自己的记录
-  prior.json        8,000 个真实用户参数的平均值和协方差（没有任何个人记录）
-  scheduler.py      收益和背包
-  simulate.py       模拟学生，7 种方法比较
+  memory.py         memory model: the forgetting curve and how a review changes it
+  personal.py       personalisation: prior + own records
+  prior.json        mean and covariance of 8,000 real users' parameters (no personal records)
+  scheduler.py      gain and knapsack
+  simulate.py       simulated students, comparison of 7 methods
   store.py          SQLite
-  web.py            网页
-benchmarks/         考试
-results/            结果
+  web.py            web page
+benchmarks/         tests
+results/            results
 ```
 
-## 来源
+## Credits
 
-- 想法来自 [viviannnl/leetcode-coach](https://github.com/viviannnl/leetcode-coach)（刷题复习提醒）。代码是自己写的，没有使用它的代码。
-- 记忆公式：[FSRS-6](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm)，Open Spaced Repetition。官方的 [py-fsrs](https://github.com/open-spaced-repetition/py-fsrs)（MIT）只用来对照结果。
-- 真实用户的参数：[srs-benchmark](https://github.com/open-spaced-repetition/srs-benchmark) 公开的结果。原文件没有写许可证，所以不放进仓库，只保存算出来的平均值和协方差。
-- 复习记录：py-fsrs 的测试数据（MIT）。多邻国数据：Settles 和 Meeder，2016（CC BY-NC 4.0），也不放进仓库。
+- The idea comes from [viviannnl/leetcode-coach](https://github.com/viviannnl/leetcode-coach) (reminders to review coding problems). I wrote my own code and used none of theirs.
+- Memory formula: [FSRS-6](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm), Open Spaced Repetition. The official [py-fsrs](https://github.com/open-spaced-repetition/py-fsrs) (MIT) is used only to compare results.
+- Real users' parameters: published results of [srs-benchmark](https://github.com/open-spaced-repetition/srs-benchmark). The original file states no license, so it is not included here; only the computed mean and covariance are stored.
+- Review records: test data of py-fsrs (MIT). Duolingo data: Settles and Meeder, 2016 (CC BY-NC 4.0), also not included here.
 
-许可：MIT
+License: MIT
