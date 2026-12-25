@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==9.2.0
+hypothesis==6.179.0     # 自动生成很多测试数据
+httpx2==2.18.2
+fsrs==6.3.4             # 官方的包，只用来对照自己写的公式
+matplotlib==3.11.2      # 画 README 里的图

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>今天复习什么</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#191919;--soft:#666;--line:#e3e2de;--main:#257de0;--sel:#e8f1fd;--grid:#ecebe7;--mute:#8d8d8a}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#2e2e2e;--main:#338ced;--sel:#17304d;--grid:#2a2a2a;--mute:#8d8d8a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+main{max-width:1080px;margin:24px auto;padding:0 20px}
+h1{font-size:20px;margin:0 0 2px}h2{font-size:15px;margin:0 0 8px}
+.soft{color:var(--soft);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+@media (max-width:860px){.two{grid-template-columns:1fr}}
+.top{display:flex;gap:10px 28px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.top label{display:flex;gap:10px;align-items:center}
+input[type=range]{accent-color:var(--main);width:220px}
+input[type=date]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--main)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.item[aria-current=true]{border-color:var(--main);background:var(--sel)}
+.item .head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.item b{font-weight:600}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rate{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.facts{display:flex;gap:6px 26px;flex-wrap:wrap}
+.facts div{display:flex;flex-direction:column}
+.facts strong{font-size:20px;font-weight:600;line-height:1.3}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--soft);font-size:12px}
+#say{min-height:1.6em}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);font-weight:400}th{color:var(--soft);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>今天复习什么</h1>
+  <div class="soft">在你有的时间里，选出最值得复习的题。保证不超时。</div>
+  <div class="top">
+    <label>今天有 <input id="minutes" type="range" min="10" max="180" step="5" value="45"> <span id="show" class="num"></span></label>
+    <label>面试日期（可以不填） <input id="exam" type="date"></label>
+    <button id="undo">撤销上一条</button><span id="say" class="soft" role="status"></span>
+  </div>
+  <div class="two">
+    <section class="card"><h2 id="title"></h2><div id="list"></div></section>
+    <div style="display:grid;gap:16px">
+      <section class="card"><h2 id="name">遗忘曲线</h2><div id="chart"></div><div id="history" class="soft"></div></section>
+      <section class="card"><div id="facts" class="facts"></div></section>
+    </div>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in n ? (n[k] = v) : n.setAttribute(k, v); n.append(...kids.filter(k => k != null)); return n; };
+const S = (tag, props = {}, text) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(props)) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
+const api = async (path, body) => { const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)}); const out = await r.json(); if (!r.ok) throw new Error(typeof out.detail === "string" ? out.detail : "出错了"); return out; };
+const el = id => document.getElementById(id), pct = x => Math.round(x * 100) + "%";
+const RATES = ["1 忘了", "2 很吃力", "3 会", "4 很轻松"];
+let current = null;
+
+async function load() {
+  el("show").textContent = el("minutes").value + " 分钟";
+  const d = await api(`/api/today?minutes=${el("minutes").value}` + (el("exam").value ? `&exam=${el("exam").value}` : ""));
+  el("title").textContent = d.picks.length ? `${d.picks.length} 道题，大约 ${d.total} 分钟` : "今天不用复习";
+  const seen = d.picks.some(p => p.id === current);
+  if (!seen) current = d.picks.length ? d.picks[0].id : null;
+  el("list").replaceChildren(...d.picks.map(p => {
+    const open = () => { current = p.id; for (const n of el("list").children) n.setAttribute("aria-current", String(n.dataset.id === String(p.id))); curve(); };
+    const card = $("div", {className: "item", tabIndex: 0, "aria-current": String(p.id === current), onclick: open, onkeydown: e => { if (e.key === "Enter" && e.target === card) open(); }},
+      $("div", {className: "head"}, $("span", {}, $("b", {}, p.name), " ", $("span", {className: "soft"}, p.topic)), $("span", {className: "num"}, `${p.minutes} 分钟`)),
+      $("div", {className: "soft"}, `现在还记得的可能性 ${pct(p.recall)}，复习后能提高 ${Math.round(p.gain * 100)} 个百分点`),
+      $("div", {className: "rate"}, ...RATES.map((t, i) => $("button", {onclick: async e => { e.stopPropagation(); try { await api(`/api/items/${p.id}/done`, {rating: i + 1}); say(`已记录：${p.name}`); await load(); } catch (x) { say(x.message); } }}, t))));
+    card.dataset.id = p.id;
+    return card;
+  }));
+  if (!d.picks.length) el("list").append($("p", {className: "soft"}, d.new.length ? `可以做新题，比如：${d.new.slice(0, 3).map(n => n.name).join("、")}` : "先加几道题：python -m srs add 题名"));
+  const s = d.stats, fact = (t, v) => $("div", {}, $("strong", {className: "num"}, v ?? "–"), $("span", {className: "soft"}, t));
+  el("facts").replaceChildren(fact("做过的题", s["做过的题"]), fact("现在平均记得", s["现在平均记得"] == null ? null : pct(s["现在平均记得"])),
+    fact("不复习，30 天后", s["什么都不做，30 天后平均记得"] == null ? null : pct(s["什么都不做，30 天后平均记得"])), fact("参数", s["个性化"] ? "你自己的" : "一般人的"));
+  await curve();
+}
+const say = t => { el("say").textContent = t; };
+
+async function curve() {
+  el("chart").replaceChildren(); el("history").textContent = "";
+  if (current == null) { el("name").textContent = "遗忘曲线"; return; }
+  const d = await api(`/api/items/${current}/curve`);
+  el("name").textContent = `遗忘曲线：${d.name}`;
+  const W = 460, H = 250, L = 40, R = 92, T = 12, B = 34, n = d.review.length - 1, x = i => L + (W - L - R) * i / n, y = v => T + (H - T - B) * (1 - v);
+  const svg = S("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${d.name}：今天复习，60 天后还记得 ${pct(d.review[n])}；不复习，${pct(d.skip[n])}`});
+  for (const v of [0, .25, .5, .75, 1]) { svg.append(S("line", {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)"}), S("text", {x: L - 8, y: y(v) + 4, "text-anchor": "end"}, pct(v))); }
+  for (const i of [0, 20, 40, 60]) svg.append(S("text", {x: x(i), y: H - B + 18, "text-anchor": "middle"}, i ? `${i} 天后` : "今天"));
+  const line = (v, color) => S("polyline", {points: v.map((p, i) => `${x(i)},${y(p)}`).join(" "), fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round"});
+  svg.append(line(d.skip, "var(--mute)"), line(d.review, "var(--main)"));
+  let a = y(d.review[n]), b = y(d.skip[n]); if (Math.abs(a - b) < 16) { const m = (a + b) / 2; a = m - 8; b = m + 8; }
+  svg.append(S("text", {x: W - R + 8, y: a + 4, style: "fill:var(--ink)"}, `今天复习 ${pct(d.review[n])}`), S("text", {x: W - R + 8, y: b + 4}, `不复习 ${pct(d.skip[n])}`));
+  // 鼠标移上去，看某一天的数字
+  const rule = S("line", {y1: T, y2: H - B, stroke: "var(--soft)", "stroke-dasharray": "3 3", visibility: "hidden"}), tip = S("text", {y: T + 10, "text-anchor": "middle", style: "fill:var(--ink)"});
+  const area = S("rect", {x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent"});
+  area.addEventListener("pointermove", e => { const box = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n, Math.round(((e.clientX - box.left) * W / box.width - L) / (W - L - R) * n)));
+    rule.setAttribute("x1", x(i)); rule.setAttribute("x2", x(i)); rule.setAttribute("visibility", "visible"); tip.setAttribute("x", Math.min(Math.max(x(i), L + 90), W - R - 60)); tip.textContent = `${i} 天后：复习 ${pct(d.review[i])}，不复习 ${pct(d.skip[i])}`; });
+  area.addEventListener("pointerleave", () => { rule.setAttribute("visibility", "hidden"); tip.textContent = ""; });
+  svg.append(rule, tip, area);
+  el("chart").append(svg);
+  el("history").textContent = "以前：" + d.history.slice(-6).map(h => `${h.day.slice(5)} ${RATES[h.rating - 1].slice(2)}`).join("，");
+}
+let wait; el("minutes").oninput = () => { el("show").textContent = el("minutes").value + " 分钟"; clearTimeout(wait); wait = setTimeout(load, 120); };
+el("exam").onchange = load;
+el("undo").onclick = async () => { try { say("撤销了：" + (await api("/api/undo", {})).name); await load(); } catch (e) { say(e.message); } };
+load();
+</script>
+</body>
+</html>

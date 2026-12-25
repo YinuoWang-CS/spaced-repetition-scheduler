@@ -1,0 +1,12 @@
+# 公开数据，运行 scripts/get_data.py 下载
+data/external/
+# 你自己的复习记录，不要上传
+*.db
+*.db-journal
+/private/
+results/schedule_quick.json
+__pycache__/
+.pytest_cache/
+.hypothesis/
+.venv/
+.DS_Store
